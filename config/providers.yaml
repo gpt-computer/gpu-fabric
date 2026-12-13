@@ -1,0 +1,22 @@
+providers:
+  local:
+    enabled: true
+    mode: local
+    supports_cpu: true
+    supports_gpu: true
+    execution: local
+    note: Runs on the current machine only after explicit confirmation.
+  kaggle:
+    enabled: true
+    mode: managed-notebook
+    supports_cpu: true
+    supports_gpu: true
+    execution: submit
+    note: Requires an authenticated Kaggle CLI account; accelerator availability and quota are not guaranteed.
+  colab:
+    enabled: true
+    mode: interactive-notebook
+    supports_cpu: true
+    supports_gpu: true
+    execution: manual
+    note: User-operated notebook only. Do not use free managed runtimes for SSH, remote control, or distributed workers.

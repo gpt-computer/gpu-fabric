@@ -1,0 +1,29 @@
+name: LLVM build
+
+on:
+  workflow_dispatch:
+    inputs:
+      llvm-source-directory:
+        description: Checkout containing the LLVM monorepo.
+        required: true
+        default: llvm-project
+      build-directory:
+        description: Out-of-tree LLVM build directory.
+        required: false
+        default: build-llvm
+      build-type:
+        description: CMake build type.
+        required: false
+        default: Release
+
+permissions:
+  contents: read
+
+jobs:
+  llvm:
+    uses: ./.github/workflows/reusable-cmake-build.yml
+    with:
+      source-directory: ${{ inputs.llvm-source-directory }}
+      build-directory: ${{ inputs.build-directory }}
+      build-type: ${{ inputs.build-type }}
+      build-target: install

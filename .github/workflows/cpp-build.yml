@@ -1,0 +1,29 @@
+name: C/C++ build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source-directory:
+        description: CMake source directory.
+        required: false
+        default: .
+      build-directory:
+        description: Build directory.
+        required: false
+        default: build
+      run-tests:
+        description: Run CTest after building.
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  cmake:
+    uses: ./.github/workflows/reusable-cmake-build.yml
+    with:
+      source-directory: ${{ inputs.source-directory || '.' }}
+      build-directory: ${{ inputs.build-directory || 'build' }}
+      run-tests: ${{ inputs.run-tests || false }}

@@ -1,0 +1,77 @@
+name: Reusable CMake build
+
+on:
+  workflow_call:
+    inputs:
+      source-directory:
+        description: CMake source directory relative to the repository root.
+        required: false
+        type: string
+        default: .
+      build-directory:
+        description: Build directory relative to the repository root.
+        required: false
+        type: string
+        default: build
+      build-type:
+        description: CMake configuration.
+        required: false
+        type: string
+        default: Release
+      build-target:
+        description: Optional CMake target to build.
+        required: false
+        type: string
+        default: ""
+      run-tests:
+        description: Run CTest after building.
+        required: false
+        type: boolean
+        default: false
+      runner-matrix:
+        description: JSON array of runner labels.
+        required: false
+        type: string
+        default: '["ubuntu-latest","windows-latest","macos-15-intel"]'
+
+permissions:
+  contents: read
+
+jobs:
+  cmake:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.runner-matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure
+        env:
+          SOURCE_DIRECTORY: ${{ inputs.source-directory }}
+          BUILD_DIRECTORY: ${{ inputs.build-directory }}
+          BUILD_TYPE: ${{ inputs.build-type }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cmake -S "$SOURCE_DIRECTORY" -B "$BUILD_DIRECTORY" -DCMAKE_BUILD_TYPE="$BUILD_TYPE"
+      - name: Build
+        env:
+          BUILD_DIRECTORY: ${{ inputs.build-directory }}
+          BUILD_TYPE: ${{ inputs.build-type }}
+          BUILD_TARGET: ${{ inputs.build-target }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          args=(--build "$BUILD_DIRECTORY" --config "$BUILD_TYPE" --parallel 2)
+          if [[ -n "$BUILD_TARGET" ]]; then
+            args+=(--target "$BUILD_TARGET")
+          fi
+          cmake "${args[@]}"
+      - name: Test
+        if: ${{ inputs.run-tests }}
+        env:
+          BUILD_DIRECTORY: ${{ inputs.build-directory }}
+          BUILD_TYPE: ${{ inputs.build-type }}
+        shell: bash
+        run: ctest --test-dir "$BUILD_DIRECTORY" -C "$BUILD_TYPE" --output-on-failure

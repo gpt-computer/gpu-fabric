@@ -1,0 +1,14 @@
+policy:
+  maximum_cost_usd: 0
+  automatic_paid_fallback: false
+  require_checkpointing_for_long_jobs: true
+  allow_unknown_provider_cost: false
+  long_job_threshold_minutes: 60
+  maximum_execution_minutes: 720
+  maximum_worker_concurrency: 4
+  maximum_memory_gb: 2048
+  maximum_retries: 3
+  artifact_limit_bytes: 524288000
+  checkpoint_retention: 3
+  allowed_providers: []
+  allow_network: true

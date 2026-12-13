@@ -1,0 +1,32 @@
+name: Setup gpu-fabric
+description: Install the gpu-fabric CLI from this repository and selected optional integrations.
+
+inputs:
+  python-version:
+    description: Python version to install.
+    required: false
+    default: "3.11"
+  extras:
+    description: Optional dependency extras (for example kaggle,huggingface).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+    - name: Install gpu-fabric from action repository
+      shell: bash
+      env:
+        GPU_FABRIC_EXTRAS: ${{ inputs.extras }}
+      run: |
+        set -Eeuo pipefail
+        project_root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        if [[ -n "$GPU_FABRIC_EXTRAS" ]]; then
+          python -m pip install "$project_root[$GPU_FABRIC_EXTRAS]"
+        else
+          python -m pip install "$project_root"
+        fi

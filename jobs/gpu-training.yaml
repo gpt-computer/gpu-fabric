@@ -1,0 +1,33 @@
+schema_version: "1.0"
+id: pytorch-experiment
+name: PyTorch experiment
+kind: gpu-training
+source_dir: ..
+command: ["python", "examples/pytorch/train.py"]
+resources:
+  accelerator: nvidia
+  cpu_cores: 2
+  memory_gb: 8
+  minimum_vram_gb: 8
+runtime:
+  python: "3.11"
+  pip_dependencies: ["torch"]
+execution:
+  timeout_minutes: 180
+  checkpoint_interval_minutes: 10
+  retries: 1
+outputs: ["outputs"]
+artifact_store:
+  backend: local
+  required: false
+  repo_type: dataset
+  token_secret_name: HF_TOKEN
+policy:
+  maximum_cost_usd: 0
+  allow_interruptions: true
+  require_checkpointing: true
+kaggle:
+  username: ""
+  kernel_slug: "pytorch-experiment"
+  accelerator: "NvidiaTeslaT4"
+  enable_internet: true

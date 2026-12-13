@@ -1,0 +1,28 @@
+name: Rust build
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Cargo command to run.
+        required: false
+        default: cargo test --locked
+      working-directory:
+        description: Directory containing Cargo.toml.
+        required: false
+        default: examples/rust-starter
+  push:
+    paths:
+      - "examples/rust-starter/**"
+      - ".github/workflows/rust-build.yml"
+      - ".github/workflows/reusable-rust-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    uses: ./.github/workflows/reusable-rust-build.yml
+    with:
+      command: ${{ inputs.command || 'cargo test --locked' }}
+      working-directory: ${{ inputs.working-directory || 'examples/rust-starter' }}

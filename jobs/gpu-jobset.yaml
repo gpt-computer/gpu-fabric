@@ -1,0 +1,7 @@
+schema_version: "1.0"
+id: gpu-experiment-set
+name: Independent PyTorch GPU workloads
+jobs:
+  - gpu-training.yaml
+  - gpu-evaluation.yaml
+max_parallel_submissions: 2

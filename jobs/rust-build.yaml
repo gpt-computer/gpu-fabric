@@ -1,0 +1,25 @@
+schema_version: "1.0"
+id: rust-linux-build
+name: Rust Linux build
+kind: cpu-build
+source_dir: ../examples/rust-starter
+command: ["cargo", "build", "--workspace", "--locked", "--release"]
+resources:
+  accelerator: none
+  cpu_cores: 2
+  memory_gb: 8
+runtime:
+  python: "3.11"
+  pip_dependencies: []
+execution:
+  timeout_minutes: 120
+  checkpoint_interval_minutes: 0
+  retries: 0
+outputs: ["target/release", "build-report.json"]
+artifact_store:
+  backend: local
+  required: false
+policy:
+  maximum_cost_usd: 0
+  allow_interruptions: true
+  require_checkpointing: false

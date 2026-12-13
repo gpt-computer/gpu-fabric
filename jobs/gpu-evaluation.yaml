@@ -1,0 +1,30 @@
+schema_version: "1.0"
+id: pytorch-smoke-evaluation
+name: PyTorch GPU smoke evaluation
+kind: evaluation
+source_dir: ..
+command: ["python", "examples/pytorch/evaluate.py"]
+resources:
+  accelerator: nvidia
+  cpu_cores: 2
+  memory_gb: 8
+  minimum_vram_gb: 4
+runtime:
+  python: "3.11"
+  pip_dependencies: ["torch"]
+execution:
+  timeout_minutes: 30
+  checkpoint_interval_minutes: 0
+  retries: 1
+outputs: []
+artifact_store:
+  backend: local
+  required: false
+policy:
+  maximum_cost_usd: 0
+  allow_interruptions: true
+  require_checkpointing: false
+kaggle:
+  kernel_slug: "pytorch-smoke-evaluation"
+  accelerator: "NvidiaTeslaT4"
+  enable_internet: true
