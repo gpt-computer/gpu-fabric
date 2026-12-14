@@ -20,3 +20,31 @@ providers:
     supports_gpu: true
     execution: manual
     note: User-operated notebook only. Do not use free managed runtimes for SSH, remote control, or distributed workers.
+  huggingface:
+    enabled: true
+    mode: manual-space
+    supports_cpu: false
+    supports_gpu: true
+    execution: manual
+    note: Hugging Face Spaces/ZeroGPU handoff; inference-oriented, quota-limited, no public submit API.
+  github-actions:
+    enabled: true
+    mode: submit
+    supports_cpu: true
+    supports_gpu: false
+    execution: submit
+    note: GitHub-hosted CPU runners via workflow dispatch; no GPU on hosted runners.
+  lightning:
+    enabled: true
+    mode: manual-handoff
+    supports_cpu: true
+    supports_gpu: true
+    execution: manual
+    note: Manual Lightning AI studio handoff; cost model UNKNOWN; verify terms before use.
+  paperspace:
+    enabled: true
+    mode: manual-handoff
+    supports_cpu: true
+    supports_gpu: true
+    execution: manual
+    note: Manual Paperspace handoff; cost model UNKNOWN; verify terms before use.

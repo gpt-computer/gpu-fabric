@@ -25,7 +25,14 @@ from gpu_fabric.build import (
     available_targets,
 )
 from gpu_fabric.checkpoint import CheckpointManager
-from gpu_fabric.config import ManifestError, Settings, load_job, load_policy, load_settings
+from gpu_fabric.config import (
+    ManifestError,
+    Settings,
+    load_job,
+    load_policy,
+    load_providers,
+    load_settings,
+)
 from gpu_fabric.constants import EXIT_ERROR, JobState
 from gpu_fabric.core.capabilities import ProviderHealth
 from gpu_fabric.dispatch import dispatch_jobset
@@ -35,7 +42,12 @@ from gpu_fabric.jobset import load_jobset, load_jobset_jobs
 from gpu_fabric.models import JobSetSpec, JobSpec, ResourcePolicy
 from gpu_fabric.notebooks import export_colab_bundle
 from gpu_fabric.observability import Metrics, check_providers, run_doctor
-from gpu_fabric.providers import all_providers, get_provider, provider_capabilities
+from gpu_fabric.providers import (
+    all_providers,
+    configure_providers,
+    get_provider,
+    provider_capabilities,
+)
 from gpu_fabric.providers.base import BaseProvider
 from gpu_fabric.registry import RunRegistry
 from gpu_fabric.scheduler import Scheduler, plan_job
@@ -96,6 +108,7 @@ def main(
         "DEBUG" if verbose else "WARNING" if quiet else "INFO",
         json_logs=log_json,
     )
+    _provider_config()
 
 
 def _state(ctx: typer.Context) -> Path:
@@ -143,6 +156,27 @@ def _policy(ctx: typer.Context) -> ResourcePolicy:
         return load_policy(config_file)
     default = Path("config/policy.yaml")
     return load_policy(default) if default.is_file() else ResourcePolicy()
+
+
+def _provider_config() -> None:
+    """Load config/providers.yaml and restrict enabled providers.
+
+    Safe to call multiple times; when the file is absent all providers
+    remain enabled (backward compatible).
+    """
+    default = Path("config/providers.yaml")
+    if not default.is_file():
+        return
+    try:
+        providers = load_providers(default)
+    except ManifestError:
+        return
+    enabled = {
+        name
+        for name, cfg in providers.items()
+        if isinstance(cfg, dict) and cfg.get("enabled", True)
+    }
+    configure_providers(enabled)
 
 
 def _provider(name: str) -> BaseProvider:
@@ -313,12 +347,13 @@ def providers_list(ctx: typer.Context) -> None:
                 "ssh": caps.supports_ssh,
                 "cost": caps.cost_model.value,
                 "notes": caps.notes,
+                "enabled": True,
             }
         )
     if _is_json(ctx):
         typer.echo(json.dumps(rows, indent=2))
         return
-    table = Table("Provider", "Mode", "CPU", "GPU", "SSH", "Cost", "Notes")
+    table = Table("Provider", "Mode", "CPU", "GPU", "SSH", "Cost", "Enabled", "Notes")
     for row in rows:
         table.add_row(
             str(row["provider"]),
@@ -327,6 +362,7 @@ def providers_list(ctx: typer.Context) -> None:
             _yes(row["gpu"]),
             _yes(row["ssh"]),
             str(row["cost"]),
+            _yes(row["enabled"]),
             str(row["notes"]),
         )
     console.print(table)

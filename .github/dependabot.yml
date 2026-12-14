@@ -1,0 +1,42 @@
+# Dependabot configuration for the gpu-fabric repository.
+#
+# - Python dependencies are managed via pyproject.toml (hatchling build backend)
+#   and are updated weekly.
+# - GitHub Actions workflows (pinned to commit SHAs) are updated monthly.
+#
+# Notes:
+#   * The `build` package (PyPI) pins poetry==1.8.5, which has known
+#     vulnerabilities and blocks upgrades of dulwich, filelock, and virtualenv.
+#     Dependabot will still propose upgrades for all other pip dependencies.
+#     Address the `build`/poetry pin separately before upgrading poetry.
+
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    version-bump-strategy: "auto"
+    labels:
+      - "dependencies"
+      - "python"
+      - "dependencies-python"
+    rebase-strategy: "auto"
+    open-pull-requests-limit: 10
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      day: "sunday"
+      time: "06:00"
+      timezone: "UTC"
+    version-bump-strategy: "auto"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    rebase-strategy: "auto"
+    open-pull-requests-limit: 10

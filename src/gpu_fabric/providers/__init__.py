@@ -12,7 +12,12 @@ from gpu_fabric.providers.kaggle import KaggleAdapter
 from gpu_fabric.providers.lightning import LightningAdapter
 from gpu_fabric.providers.local import LocalAdapter
 from gpu_fabric.providers.paperspace import PaperspaceAdapter
-from gpu_fabric.providers.registry import all_providers, get_provider, provider_capabilities
+from gpu_fabric.providers.registry import (
+    all_providers,
+    configure_providers,
+    get_provider,
+    provider_capabilities,
+)
 
 __all__ = [
     "BaseProvider",
@@ -28,6 +33,7 @@ __all__ = [
     "LocalAdapter",
     "PaperspaceAdapter",
     "all_providers",
+    "configure_providers",
     "get_provider",
     "provider_capabilities",
 ]

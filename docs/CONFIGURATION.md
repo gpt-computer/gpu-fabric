@@ -43,13 +43,15 @@ Notes:
 
 ## Providers (`config/providers.yaml`)
 
-Provider entries are capability declarations, not credentials. Execution modes:
+`config/providers.yaml` is loaded at startup and controls which providers are enabled. Provider entries are capability declarations, not credentials. Execution modes:
 
 | Mode | Meaning |
 | --- | --- |
 | `local` | Runs on this machine after explicit confirmation. |
 | `submit` | Automated submission through a supported CLI (Kaggle). |
 | `manual` | User-operated workflow (Colab, Hugging Face ZeroGPU, Lightning, Paperspace). |
+
+Each provider entry supports an `enabled` flag. A provider with `enabled: false` cannot be selected for job submission or planning. When `config/providers.yaml` is absent, all providers are enabled.
 
 See [`PROVIDERS.md`](PROVIDERS.md) and [`PROVIDER_SUPPORT.md`](PROVIDER_SUPPORT.md).
 

@@ -25,12 +25,32 @@ _DEFAULT_PROVIDERS: dict[str, BaseProvider] = {
     "paperspace": PaperspaceAdapter(),
 }
 
+# Providers enabled by config. All are enabled by default until
+# configure_providers() is called with a filtered set.
+_ENABLED_PROVIDERS: set[str] = set(_DEFAULT_PROVIDERS.keys())
+
+
+def configure_providers(enabled_names: set[str]) -> None:
+    """Restrict which providers can be selected.
+
+    Called at startup from ``config/providers.yaml``. Unknown names are
+    ignored silently so partial configs remain safe.
+    """
+    global _ENABLED_PROVIDERS
+    _ENABLED_PROVIDERS = {n for n in enabled_names if n in _DEFAULT_PROVIDERS}
+
 
 def all_providers() -> dict[str, BaseProvider]:
-    return dict(_DEFAULT_PROVIDERS)
+    return {
+        name: provider
+        for name, provider in _DEFAULT_PROVIDERS.items()
+        if name in _ENABLED_PROVIDERS
+    }
 
 
 def get_provider(name: str) -> BaseProvider:
+    if name not in _ENABLED_PROVIDERS:
+        raise SchedulerError(f"Provider {name!r} is disabled in config/providers.yaml")
     try:
         return _DEFAULT_PROVIDERS[name]
     except KeyError as exc:
