@@ -108,7 +108,7 @@ def main(
         "DEBUG" if verbose else "WARNING" if quiet else "INFO",
         json_logs=log_json,
     )
-    _provider_config()
+    _provider_config(ctx)
 
 
 def _state(ctx: typer.Context) -> Path:
@@ -158,25 +158,30 @@ def _policy(ctx: typer.Context) -> ResourcePolicy:
     return load_policy(default) if default.is_file() else ResourcePolicy()
 
 
-def _provider_config() -> None:
-    """Load config/providers.yaml and restrict enabled providers.
+def _provider_config(ctx: typer.Context) -> dict[str, Any]:
+    """Load the providers config and restrict enabled providers.
 
-    Safe to call multiple times; when the file is absent all providers
-    remain enabled (backward compatible).
+    Follows the same pattern as ``_policy()``: an explicit ``--config`` file
+    takes precedence, otherwise ``config/providers.yaml`` is used when present.
+    Returns the raw providers mapping (empty when the file is absent or
+    unreadable). Safe to call multiple times; when the file is absent all
+    providers remain enabled (backward compatible).
     """
-    default = Path("config/providers.yaml")
-    if not default.is_file():
-        return
+    config_file = ctx.obj.get("config_file")
+    path = config_file or Path("config/providers.yaml")
+    if not path.is_file():
+        return {}
     try:
-        providers = load_providers(default)
+        providers = load_providers(path)
     except ManifestError:
-        return
+        return {}
     enabled = {
         name
         for name, cfg in providers.items()
         if isinstance(cfg, dict) and cfg.get("enabled", True)
     }
     configure_providers(enabled)
+    return providers
 
 
 def _provider(name: str) -> BaseProvider:
@@ -335,6 +340,7 @@ def check_policy(ctx: typer.Context) -> None:
 @providers_app.command("list")
 def providers_list(ctx: typer.Context) -> None:
     """List supported execution adapters and their modes."""
+    providers_cfg = _provider_config(ctx)
     rows = []
     for name, provider in all_providers().items():
         caps = provider.capabilities()
@@ -350,6 +356,25 @@ def providers_list(ctx: typer.Context) -> None:
                 "enabled": True,
             }
         )
+    # Providers explicitly disabled in config are withheld from the registry;
+    # list them too so their disabled status remains visible.
+    for name in sorted(providers_cfg):
+        conf = providers_cfg.get(name)
+        if not isinstance(conf, dict) or conf.get("enabled", True):
+            continue
+        rows.append(
+            {
+                "provider": name,
+                "execution": str(conf.get("execution", conf.get("mode", "unknown"))),
+                "cpu": bool(conf.get("supports_cpu", False)),
+                "gpu": bool(conf.get("supports_gpu", False)),
+                "ssh": False,
+                "cost": "unknown",
+                "notes": str(conf.get("note", "")),
+                "enabled": False,
+            }
+        )
+    rows.sort(key=lambda row: row["provider"])
     if _is_json(ctx):
         typer.echo(json.dumps(rows, indent=2))
         return

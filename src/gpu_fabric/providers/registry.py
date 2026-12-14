@@ -49,13 +49,14 @@ def all_providers() -> dict[str, BaseProvider]:
 
 
 def get_provider(name: str) -> BaseProvider:
-    if name not in _ENABLED_PROVIDERS:
-        raise SchedulerError(f"Provider {name!r} is disabled in config/providers.yaml")
     try:
-        return _DEFAULT_PROVIDERS[name]
+        provider = _DEFAULT_PROVIDERS[name]
     except KeyError as exc:
         raise SchedulerError(f"Unknown provider: {name}") from exc
+    if name not in _ENABLED_PROVIDERS:
+        raise SchedulerError(f"Provider {name!r} is disabled in config/providers.yaml") from None
+    return provider
 
 
 def provider_capabilities() -> Mapping[str, Capabilities]:
-    return {name: provider.capabilities() for name, provider in _DEFAULT_PROVIDERS.items()}
+    return {name: provider.capabilities() for name, provider in all_providers().items()}
