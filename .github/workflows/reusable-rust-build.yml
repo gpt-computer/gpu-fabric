@@ -33,11 +33,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/setup-rust@v1
+      - uses: dtolnay/rust-toolchain@v1
+        id: rust-toolchain
         with:
           toolchain: ${{ inputs.rust-toolchain }}
           components: clippy, rustfmt
-          cache: cargo
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ steps.rust-toolchain.outputs.cachekey }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ steps.rust-toolchain.outputs.cachekey }}-
       - name: Run requested command
         working-directory: ${{ inputs.working-directory }}
         shell: bash
