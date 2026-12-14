@@ -50,6 +50,11 @@ dev = [
   "pip-audit>=2.7",
   "nbformat>=5.10",
   "ipykernel>=6.29",
+  # soupsieve>=4.0.0 and tornado>=6.6.1 fix vulnerabilities that
+  # pip_audit reports; they are direct constraints so pip resolves them
+  # even though transitive deps (poetry) specify lower bounds.
+  "soupsieve>=4.0.0",
+  "tornado>=6.6.1",
 ]
 
 [project.scripts]
