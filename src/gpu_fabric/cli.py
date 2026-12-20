@@ -25,7 +25,14 @@ from gpu_fabric.build import (
     available_targets,
 )
 from gpu_fabric.checkpoint import CheckpointManager
-from gpu_fabric.config import ManifestError, Settings, load_job, load_policy, load_settings
+from gpu_fabric.config import (
+    ManifestError,
+    Settings,
+    load_job,
+    load_policy,
+    load_providers,
+    load_settings,
+)
 from gpu_fabric.constants import EXIT_ERROR, JobState
 from gpu_fabric.core.capabilities import ProviderHealth
 from gpu_fabric.dispatch import dispatch_jobset
@@ -35,7 +42,12 @@ from gpu_fabric.jobset import load_jobset, load_jobset_jobs
 from gpu_fabric.models import JobSetSpec, JobSpec, ResourcePolicy
 from gpu_fabric.notebooks import export_colab_bundle
 from gpu_fabric.observability import Metrics, check_providers, run_doctor
-from gpu_fabric.providers import all_providers, get_provider, provider_capabilities
+from gpu_fabric.providers import (
+    all_providers,
+    configure_providers,
+    get_provider,
+    provider_capabilities,
+)
 from gpu_fabric.providers.base import BaseProvider
 from gpu_fabric.registry import RunRegistry
 from gpu_fabric.scheduler import Scheduler, plan_job
@@ -96,6 +108,7 @@ def main(
         "DEBUG" if verbose else "WARNING" if quiet else "INFO",
         json_logs=log_json,
     )
+    _provider_config(ctx)
 
 
 def _state(ctx: typer.Context) -> Path:
@@ -143,6 +156,32 @@ def _policy(ctx: typer.Context) -> ResourcePolicy:
         return load_policy(config_file)
     default = Path("config/policy.yaml")
     return load_policy(default) if default.is_file() else ResourcePolicy()
+
+
+def _provider_config(ctx: typer.Context) -> dict[str, Any]:
+    """Load the providers config and restrict enabled providers.
+
+    Follows the same pattern as ``_policy()``: an explicit ``--config`` file
+    takes precedence, otherwise ``config/providers.yaml`` is used when present.
+    Returns the raw providers mapping (empty when the file is absent or
+    unreadable). Safe to call multiple times; when the file is absent all
+    providers remain enabled (backward compatible).
+    """
+    config_file = ctx.obj.get("config_file")
+    path = config_file or Path("config/providers.yaml")
+    if not path.is_file():
+        return {}
+    try:
+        providers = load_providers(path)
+    except ManifestError:
+        return {}
+    enabled = {
+        name
+        for name, cfg in providers.items()
+        if isinstance(cfg, dict) and cfg.get("enabled", True)
+    }
+    configure_providers(enabled)
+    return providers
 
 
 def _provider(name: str) -> BaseProvider:
@@ -301,6 +340,7 @@ def check_policy(ctx: typer.Context) -> None:
 @providers_app.command("list")
 def providers_list(ctx: typer.Context) -> None:
     """List supported execution adapters and their modes."""
+    providers_cfg = _provider_config(ctx)
     rows = []
     for name, provider in all_providers().items():
         caps = provider.capabilities()
@@ -313,12 +353,32 @@ def providers_list(ctx: typer.Context) -> None:
                 "ssh": caps.supports_ssh,
                 "cost": caps.cost_model.value,
                 "notes": caps.notes,
+                "enabled": True,
             }
         )
+    # Providers explicitly disabled in config are withheld from the registry;
+    # list them too so their disabled status remains visible.
+    for name in sorted(providers_cfg):
+        conf = providers_cfg.get(name)
+        if not isinstance(conf, dict) or conf.get("enabled", True):
+            continue
+        rows.append(
+            {
+                "provider": name,
+                "execution": str(conf.get("execution", conf.get("mode", "unknown"))),
+                "cpu": bool(conf.get("supports_cpu", False)),
+                "gpu": bool(conf.get("supports_gpu", False)),
+                "ssh": False,
+                "cost": "unknown",
+                "notes": str(conf.get("note", "")),
+                "enabled": False,
+            }
+        )
+    rows.sort(key=lambda row: row["provider"])
     if _is_json(ctx):
         typer.echo(json.dumps(rows, indent=2))
         return
-    table = Table("Provider", "Mode", "CPU", "GPU", "SSH", "Cost", "Notes")
+    table = Table("Provider", "Mode", "CPU", "GPU", "SSH", "Cost", "Enabled", "Notes")
     for row in rows:
         table.add_row(
             str(row["provider"]),
@@ -327,6 +387,7 @@ def providers_list(ctx: typer.Context) -> None:
             _yes(row["gpu"]),
             _yes(row["ssh"]),
             str(row["cost"]),
+            _yes(row["enabled"]),
             str(row["notes"]),
         )
     console.print(table)
